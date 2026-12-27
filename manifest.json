@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "OpenCode Usage Rate",
+  "version": "0.1.0",
+  "description": "OpenCode Console のモデル別使用量に「消費率（月）」列を追加する",
+  "permissions": ["storage"],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "OpenCode Usage Rate"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://opencode.ai/*"],
+      "js": ["src/rate.js", "src/limits.js", "src/content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

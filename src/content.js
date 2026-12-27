@@ -1,0 +1,138 @@
+(function () {
+  'use strict';
+
+  const OCR = globalThis.OCR;
+  if (!OCR) return;
+
+  const ATTR = 'data-ocr';
+  const HEADER_TEXT = '消費率（月）';
+  const MODEL_HEADER_RE = /model|モデル/i;
+  const COST_HEADER_RE = /cost|コスト|料金|費用|使用額|spend/i;
+
+  let plan = 'go';
+  let timer = null;
+
+  function textOf(el) {
+    return el ? (el.textContent || '').trim() : '';
+  }
+
+  function cellList(el) {
+    return Array.prototype.filter.call(el.children, function (c) {
+      return c.tagName === 'TD' || c.tagName === 'TH';
+    });
+  }
+
+  function isDebug() {
+    if (new URLSearchParams(location.search).has('ocr-debug')) return true;
+    try {
+      return localStorage.getItem('ocr-debug') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * 使用量テーブルを探して共通の記述子を返す。
+   * { headerCells: Element[], dataRows: Element[][], modelIndex: number, costIndex: number }
+   */
+  function findTableDescriptor() {
+    const tables = document.querySelectorAll('table');
+    for (let i = 0; i < tables.length; i++) {
+      const rows = Array.prototype.slice.call(tables[i].querySelectorAll('tr'));
+      for (let j = 0; j < rows.length; j++) {
+        const headerCells = cellList(rows[j]);
+        if (headerCells.length < 2) continue;
+        const texts = headerCells.map(textOf);
+        const modelIndex = texts.findIndex(function (t) { return MODEL_HEADER_RE.test(t); });
+        const costIndex = texts.findIndex(function (t) { return COST_HEADER_RE.test(t); });
+        if (modelIndex < 0 || costIndex < 0) continue;
+        const minCols = Math.max(modelIndex, costIndex) + 1;
+        const dataRows = rows
+          .slice(j + 1)
+          .map(cellList)
+          .filter(function (cs) { return cs.length >= minCols; });
+        return { headerCells: headerCells, dataRows: dataRows, modelIndex: modelIndex, costIndex: costIndex };
+      }
+    }
+    return null;
+  }
+
+  function clearInjected() {
+    Array.prototype.forEach.call(document.querySelectorAll('[' + ATTR + ']'), function (el) {
+      el.remove();
+    });
+  }
+
+  function inject() {
+    const d = findTableDescriptor();
+    if (!d) return;
+
+    if (!d.headerCells.some(function (c) { return c.hasAttribute(ATTR); })) {
+      const costHeader = d.headerCells[d.costIndex];
+      const th = costHeader.cloneNode(true);
+      th.textContent = HEADER_TEXT;
+      th.setAttribute(ATTR, 'header');
+      costHeader.after(th);
+    }
+
+    const debugRows = [];
+    d.dataRows.forEach(function (cells) {
+      if (cells.some(function (c) { return c.hasAttribute(ATTR); })) return;
+      const costCell = cells[d.costIndex];
+      if (!costCell) return;
+      const model = textOf(cells[d.modelIndex]);
+      const cost = OCR.parseCost(textOf(costCell));
+      const limit = OCR.limitFor(model, plan);
+      const rate = OCR.computeRate(cost, limit);
+
+      const td = costCell.cloneNode(true);
+      td.textContent = OCR.formatPercent(rate);
+      td.setAttribute(ATTR, 'rate');
+      td.title = limit === null ? '月間上限が不明なモデル'
+        : limit === Infinity ? '上限なし（∞）'
+        : '月間上限 $' + limit;
+      costCell.after(td);
+
+      debugRows.push({
+        model: model,
+        costText: textOf(costCell),
+        cost: cost,
+        limit: limit,
+        rate: OCR.formatPercent(rate)
+      });
+    });
+
+    if (isDebug()) {
+      console.log('[OCR] plan=' + plan + ' injected=' + debugRows.length);
+      console.table(debugRows);
+    }
+  }
+
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(function () {
+      timer = null;
+      inject();
+    }, 300);
+  }
+
+  function start() {
+    inject();
+    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
+    chrome.storage.sync.get({ plan: 'go' }, function (got) {
+      plan = got.plan === 'goPlus' ? 'goPlus' : 'go';
+      start();
+    });
+    chrome.storage.onChanged.addListener(function (changes, area) {
+      if (area !== 'sync' || !changes.plan) return;
+      plan = changes.plan.newValue === 'goPlus' ? 'goPlus' : 'go';
+      clearInjected();
+      inject();
+    });
+  } else {
+    start();
+  }
+})();
