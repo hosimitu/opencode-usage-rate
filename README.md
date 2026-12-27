@@ -2,100 +2,102 @@
 
 [![test](https://github.com/hosimitu/opencode-usage-rate/actions/workflows/test.yml/badge.svg)](https://github.com/hosimitu/opencode-usage-rate/actions/workflows/test.yml)
 
-OpenCode Console の「モデル別の使用量」テーブルの右端に、**消費率（月）** 列 ― 表示中の期間のコスト ÷ 月間上限 ― を 1 列追加する Chrome 拡張（Manifest V3）です。
+**English** | [日本語](README_jp.md)
 
-| モデル | … | コスト | 消費率（月） |
+A Chrome extension (Manifest V3) that adds one column, **Monthly usage rate**, to the "Usage by model" table in the OpenCode Console — the cost for the displayed period divided by the monthly limit.
+
+| Model | … | Cost | 消費率（月） |
 | --- | --- | --- | --- |
 | `glm-5.3` | … | `$1.22` | `0.61%` |
 | `deepseek-v4.1-flash` | … | `$4.32` | `4.32%` |
 | `gpt-6-luna` | … | `<$0.01` | `<0.07%` |
-| 上限のないモデル | … | `$0.10` | `—` |
+| a model with no limit | … | `$0.10` | `—` |
 
-- 月間上限は **Go 購読ページ（`/console/<org>/go`）から自動取得**（初回は同梱の 34 モデル分の表を使用）
-- プランはポップアップから **Go / Go Plus** を切替（即時反映・リロード不要）
-- 権限は `storage` のみ。外部通信なし。Cookie・トークン・メールアドレスは読みません
-- ビルド不要・依存ゼロ（Node はテストにのみ使用）
+- Monthly limits are fetched **automatically from your Go subscription page** (`/console/<org>/go`), with a bundled table of 34 models as fallback
+- Switch **Go / Go Plus** from the popup (applied instantly, no reload)
+- Needs only the `storage` permission. No network requests. Does not read cookies, tokens, or email addresses
+- No build step, zero dependencies (Node is used for tests only)
 
-## インストール
+## Install
 
-1. このリポジトリを clone（または ZIP で取得）
-2. `chrome://extensions` を開く → 右上「デベロッパーモード」を ON
-3. 「パッケージ化されていない拡張機能を読み込む」→ このフォルダを選択
-4. `https://opencode.ai/console/<org>/usage/me` を開く（要ログイン）
+1. Clone this repository (or download the ZIP)
+2. Open `chrome://extensions` → turn **Developer mode** on
+3. Click **Load unpacked** → select this folder
+4. Open `https://opencode.ai/console/<org>/usage/me` (signed in)
 
-## 使い方
+## Usage
 
-- 列見出しは `消費率（月）`。表の最右に追加されます。
-- **列の意味は常に「表示中の期間のコスト ÷ 月間上限」**。期間セレクタを「今日」「今週」「今月」に変えると値も変わります（分母は月間上限のまま）。
-- 月間の進捗を見たいときは **「今月」** を選んでください。
-- セルにマウスを乗せると月間上限と出所が出ます: `月間上限 $200（自動取得 2026/12/27）` ／ `（内蔵）`。
-- 上限 ∞ のモデル、上限が引けないモデルは `—` を表示します（推測では埋めません）。
-- ポップアップ（ツールバーの 🧩 → OpenCode Usage Rate）で Go / Go Plus を切替。上限データの取得日も表示します。
+- The column header is `消費率（月）` (as displayed on the Japanese UI) and is inserted at the far right of the table.
+- **The column always means "cost for the displayed period ÷ monthly limit".** Changing the period selector (Today / This week / This month) changes the value; the denominator stays the monthly limit.
+- Choose **This month** (`今月`) to track monthly progress.
+- Hover a cell to see the monthly limit and where it came from: `月間上限 $200（自動取得 2026/12/27）` / `（内蔵）`.
+- Models with an unlimited quota (`∞`) or unknown limit show `—` (limits are never guessed).
+- The popup (toolbar 🧩 → OpenCode Usage Rate) switches Go / Go Plus and shows the date the limit data was fetched.
 
-## 月間上限の自動同期
+## Automatic limit sync
 
-**Go 購読ページ `https://opencode.ai/console/<org>/go` を開くだけ** で、その場で「利用枠」表（34 行）を読み取り、`chrome.storage.local` に保存します。使用量ページは取得値を優先し、同梱の静的 `LIMITS` はフォールバックになります。
+**Just open the Go subscription page `https://opencode.ai/console/<org>/go`** — the extension reads the "利用枠" table (34 rows) and stores it in `chrome.storage.local`. The usage page prefers the fetched values; the bundled `LIMITS` remains the fallback.
 
-- 反映まで: Go ページを開いて 1〜2 秒 → 使用量ページを開き直す（または再表示）
-- 60 日を過ぎた取得値は使いません（古い値での誤表示を防ぐため）
-- 取得に失敗しても計算は同梱値で継続します
+- Applied in 1–2 seconds after opening the Go page → reopen/refresh the usage page
+- Fetched data older than 60 days is ignored (to avoid showing stale numbers)
+- If fetching fails, calculation continues with the bundled values
 
-### うまく更新されないとき
+### If the limits do not update
 
-1. ポップアップの表示を確認: 「内蔵」／「古い」→ Go 購読ページを開いて待つ
-2. Go ページを `?ocr-debug=1` で開き、Console に `[OCR] harvested 34 models from Go page → storage.local` が出るか
-3. 出ない → OpenCode 側の DOM が変わった可能性。`src/content.js` の `collectLimitRows()` / `pickPlanValue()` を実ページに合わせて修正
-   - 手がかり: モデル名 `th[scope="row"] span[translate="no"]`、上限 `[data-slot="plan-value"][data-tier="go"|"go-plus"]`
-   - 注意: 1 行に同じ `plan-value` が 2 組ある（推定リクエスト数と月間上限）。`$`/`∞` で始まる **末尾** の値を採る
-4. それまでは同梱値で計算を継続（ポップアップが「内蔵」と示す）
+1. Check the popup: if it says "内蔵" (bundled) or "古い" (stale), open the Go subscription page and wait
+2. Open the Go page with `?ocr-debug=1` and check the console for `[OCR] harvested 34 models from Go page → storage.local`
+3. Nothing printed → OpenCode may have changed its DOM. Fix `collectLimitRows()` / `pickPlanValue()` in `src/content.js`
+   - hints: model name `th[scope="row"] span[translate="no"]`, limit `[data-slot="plan-value"][data-tier="go"|"go-plus"]`
+   - note: each row has two `plan-value` pairs (estimated requests and monthly limit). Take the **last** value starting with `$` or `∞`
+4. Until then, calculation continues with the bundled values (the popup keeps saying "内蔵")
 
-### `—` が出る新モデルがあるとき
+### When a new model shows `—`
 
-取得値にも `LIMITS` にもキーが無いだけです。使用量ページを `?ocr-debug=1` で開き `limit: null` の `model` を確認 → `src/limits.js` の `ALIASES` に `'<正規化後の slug>': '<キー>'` を追記 → 拡張を再読み込み。
-（曖昧な自動マッチはしません。誤った % を出すより `—` のほうが安全なため）
+It simply has no key in the fetched data or `LIMITS`. Open the usage page with `?ocr-debug=1`, find the row with `limit: null`, and add `'<normalized slug>': '<key>'` to `ALIASES` in `src/limits.js` → reload the extension.
+(There is no fuzzy auto-matching on purpose: `—` is safer than a wrong percent.)
 
-### 同梱値も手で直すとき
+### Editing the bundled values by hand
 
-`src/limits.js` の `LIMITS` を書き換える → `node --test`（モデル数が変わったら `test/limits.test.js` の「LIMITS は 34 モデル」も更新）→ 拡張を再読み込み。
+Edit `LIMITS` in `src/limits.js` → run `node --test` (if the model count changed, update "LIMITS は 34 モデル" in `test/limits.test.js`) → reload the extension in `chrome://extensions`.
 
-## 仕組み
+## How it works
 
 ```
-src/rate.js     純粋計算: コスト文字列の解析 / 率 / 表示フォーマット
-src/limits.js   上限表（34 モデル）・名前の正規化・ALIASES・取得値の解決
-src/content.js  使用量ページでの列注入 + Go ページでの上限取得（MutationObserver）
-popup/          Go / Go Plus 切替・取得日の表示
-test/           node:test（60 件）。content.js は実ページで手動検証
+src/rate.js     Pure math: cost string parsing / rate / formatting
+src/limits.js   Limit table (34 models), name normalization, ALIASES, limit resolution
+src/content.js Column injection on the usage page + limit harvesting on the Go page (MutationObserver)
+popup/          Go / Go Plus switch and fetched-date display
+test/           node:test (60 tests). content.js is verified manually on the real pages
 ```
 
-- 検出はクラス名に依存しないヒューリスティック: ヘッダーに `モデル` と `コスト`（左端/右端）を持つ `<table>` を探す。
-- セルは `cloneNode(true)` してテキストだけ差し替え（ソート・ホバー等の見た目を保つ）。
-- SPA の再描画には `MutationObserver`（300ms デバウンス）で追従し、再注入しても重複しません。
-- 上限の解決順は `ALIASES → 自動取得値 → 同梱 LIMITS → —`。
+- Detection is a class-name-agnostic heuristic: look for a `<table>` whose header row has the model (`モデル`) and cost (`コスト`) columns.
+- Cells are cloned with `cloneNode(true)` and only the text is replaced (keeps sorting, hover, and styling intact).
+- SPA re-renders are followed by a `MutationObserver` (300 ms debounce); re-injection never duplicates cells.
+- Limit resolution order: `ALIASES → fetched values → bundled LIMITS → —`.
 
-## プライバシー
+## Privacy
 
-- 読み取るのは **画面に表示されている表のテキスト**（モデル名・コスト・上限）だけ。外部への送信は一切ありません。
-- 保存先は `chrome.storage.local` の `ocrLimits`（上限表のテキスト行）と、`chrome.storage.sync` の `plan`（`go` / `goPlus`）だけ。
-- Cookie・セッション・API キー・メールアドレスは読まないし保存しません。
+- The extension reads **only the text of tables displayed on screen** (model names, costs, limits). Nothing is sent anywhere.
+- Stored data: `ocrLimits` in `chrome.storage.local` (raw limit table rows) and `plan` in `chrome.storage.sync` (`go` / `goPlus`).
+- Cookies, sessions, API keys, and email addresses are never read or stored.
 
-## 既知の制限
+## Known limitations
 
-- 消費率の分母は「そのモデルだけを使った場合の月間上限」。Go は全モデル共通の利用枠を消費するため、実際の消費は各モデルの消費率の合計に近づきます。
-- 月間上限のリセットは課金サイクル（例: 「2027年1月3日に更新」）で暦月と少しズレます。「今月」表示との組合せは近似値です。
-- 上限データは DOM 取得のため OpenCode の UI 変更に弱い（同梱値のフォールバックあり）。
-- 確認環境: Chrome / Manifest V3 / 2026-12-27 時点の OpenCode Console。
+- The denominator is the monthly limit "if you used only that model". Go shares one quota across all models, so the actual total spend approaches the sum of the per-model rates.
+- The monthly quota resets on the billing cycle (e.g. "updates on January 3, 2027"), which drifts slightly from the calendar month. Combine with "This month" as an approximation.
+- Limit data comes from the DOM, so OpenCode UI changes can break harvesting (bundled values remain as fallback).
+- Verified on: Chrome / Manifest V3 / OpenCode Console as of 2026-12-27.
 
-## 開発
+## Development
 
 ```bash
-node --test            # 60 tests / Node 20+（test/ を引数にすると Node 24 で失敗するので引数なし）
+node --test   # 60 tests / Node 20+ (do not pass a directory arg: `node --test test/` fails on Node 24)
 ```
 
-デバッグ: 使用量ページの URL に `?ocr-debug=1` を付ける（または DevTools で `localStorage.setItem('ocr-debug','1')`）と、Console に `[OCR] plan=go harvested=34 injected=8` と行ごとの表（model / costText / cost / limit / rate）が出ます。
+Debug: append `?ocr-debug=1` to the usage page URL (or run `localStorage.setItem('ocr-debug','1')` in DevTools) to see `[OCR] plan=go harvested=34 injected=8` and a per-row table (model / costText / cost / limit / rate) in the console.
 
-`fixtures/` はローカル検証用のキャプチャ置き場で `.gitignore` 済みです（org ID 等を含む場合があるためコミットしない）。
+`fixtures/` is a local place for captured pages and is gitignored (captures may contain org IDs; do not commit them).
 
-## ライセンス
+## License
 
 [MIT](LICENSE)
