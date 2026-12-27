@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (docs)
+
+### Added
+- `README_zh.md`（简体中文版の README）と 3 言語の相互リンク（README.md / README_jp.md / README_zh.md）
+
 ## 0.3.1 — 2026-12-27
 
 ### Added

@@ -2,7 +2,7 @@
 
 [![test](https://github.com/hosimitu/opencode-usage-rate/actions/workflows/test.yml/badge.svg)](https://github.com/hosimitu/opencode-usage-rate/actions/workflows/test.yml)
 
-**English** | [日本語](README_jp.md)
+**English** | [日本語](README_jp.md) | [简体中文](README_zh.md)
 
 A Chrome extension (Manifest V3) that adds one column, **Monthly usage rate**, to the "Usage by model" table in the OpenCode Console — the cost for the displayed period divided by the monthly limit.
 

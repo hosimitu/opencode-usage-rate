@@ -2,7 +2,7 @@
 
 [![test](https://github.com/hosimitu/opencode-usage-rate/actions/workflows/test.yml/badge.svg)](https://github.com/hosimitu/opencode-usage-rate/actions/workflows/test.yml)
 
-[English](README.md) | **日本語**
+[English](README.md) | **日本語** | [简体中文](README_zh.md)
 
 OpenCode Console の「モデル別の使用量」テーブルに、**消費率（月）** 列 ― 表示中の期間のコスト ÷ 月間上限 ― を 1 列追加する Chrome 拡張（Manifest V3）です。
 
