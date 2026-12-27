@@ -6,7 +6,7 @@
 
 A Chrome extension (Manifest V3) that adds one column, **Monthly usage rate**, to the "Usage by model" table in the OpenCode Console — the cost for the displayed period divided by the monthly limit.
 
-| Model | … | Cost | 消費率（月） |
+| Model | … | Cost | Monthly rate |
 | --- | --- | --- | --- |
 | `glm-5.3` | … | `$1.22` | `0.61%` |
 | `deepseek-v4.1-flash` | … | `$4.32` | `4.32%` |
@@ -14,6 +14,7 @@ A Chrome extension (Manifest V3) that adds one column, **Monthly usage rate**, t
 | a model with no limit | … | `$0.10` | `—` |
 
 - Monthly limits are fetched **automatically from your Go subscription page** (`/console/<org>/go`), with a bundled table of 34 models as fallback
+- UI strings (column header, tooltips, popup) follow your **browser language** — English and Japanese are bundled (`_locales/en`, `_locales/ja`), other languages fall back to English
 - Switch **Go / Go Plus** from the popup (applied instantly, no reload)
 - Needs only the `storage` permission. No network requests. Does not read cookies, tokens, or email addresses
 - No build step, zero dependencies (Node is used for tests only)
@@ -27,10 +28,10 @@ A Chrome extension (Manifest V3) that adds one column, **Monthly usage rate**, t
 
 ## Usage
 
-- The column header is `消費率（月）` (as displayed on the Japanese UI) and is inserted at the far right of the table.
+- The column header follows the browser language: `Monthly rate` (English) / `消費率（月）` (Japanese), inserted at the far right of the table.
 - **The column always means "cost for the displayed period ÷ monthly limit".** Changing the period selector (Today / This week / This month) changes the value; the denominator stays the monthly limit.
 - Choose **This month** (`今月`) to track monthly progress.
-- Hover a cell to see the monthly limit and where it came from: `月間上限 $200（自動取得 2026/12/27）` / `（内蔵）`.
+- Hover a cell to see the monthly limit and where it came from: `Monthly limit $200 (auto-fetched 12/27/2026)` / `(bundled)` (Japanese: `月間上限 $200（自動取得 2026/12/27）` / `（内蔵）`).
 - Models with an unlimited quota (`∞`) or unknown limit show `—` (limits are never guessed).
 - The popup (toolbar 🧩 → OpenCode Usage Rate) switches Go / Go Plus and shows the date the limit data was fetched.
 
@@ -65,9 +66,10 @@ Edit `LIMITS` in `src/limits.js` → run `node --test` (if the model count chang
 ```
 src/rate.js     Pure math: cost string parsing / rate / formatting
 src/limits.js   Limit table (34 models), name normalization, ALIASES, limit resolution
-src/content.js Column injection on the usage page + limit harvesting on the Go page (MutationObserver)
+src/content.js  Column injection on the usage page + limit harvesting on the Go page (MutationObserver)
 popup/          Go / Go Plus switch and fetched-date display
-test/           node:test (60 tests). content.js is verified manually on the real pages
+_locales/       UI strings: en (default) and ja
+test/           node:test (67 tests). content.js is verified manually on the real pages
 ```
 
 - Detection is a class-name-agnostic heuristic: look for a `<table>` whose header row has the model (`モデル`) and cost (`コスト`) columns.
@@ -91,7 +93,7 @@ test/           node:test (60 tests). content.js is verified manually on the rea
 ## Development
 
 ```bash
-node --test   # 60 tests / Node 20+ (do not pass a directory arg: `node --test test/` fails on Node 24)
+node --test   # 67 tests / Node 20+ (do not pass a directory arg: `node --test test/` fails on Node 24)
 ```
 
 Debug: append `?ocr-debug=1` to the usage page URL (or run `localStorage.setItem('ocr-debug','1')` in DevTools) to see `[OCR] plan=go harvested=34 injected=8` and a per-row table (model / costText / cost / limit / rate) in the console.

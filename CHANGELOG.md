@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — 2026-12-27
+
+### Added
+- ブラウザ言語に追従する i18n: `_locales/en`（既定）と `_locales/ja`。列見出し（`Monthly rate` / `消費率（月）`）、ツールチップ、ポップアップ、拡張の説明を翻訳
+- テスト: `test/i18n.test.js`（キー集合の一致・`__MSG__` 参照先・プレースホルダ定義の検証）
+
+### Changed
+- 日付表示を固定 `ja-JP` からブラウザのロケール（`toLocaleDateString()`）に変更
+
 ## 0.2.0 — 2026-12-27
 
 ### Added

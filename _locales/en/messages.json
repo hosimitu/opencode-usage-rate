@@ -1,0 +1,50 @@
+{
+  "extensionDescription": {
+    "message": "Adds a monthly usage-rate (cost / monthly limit) column to the OpenCode Console usage-by-model table",
+    "description": "Extension description shown in chrome://extensions"
+  },
+  "columnHeader": {
+    "message": "Monthly rate",
+    "description": "Header of the injected column"
+  },
+  "tooltipUnknown": {
+    "message": "Unknown monthly limit"
+  },
+  "tooltipUnlimited": {
+    "message": "No limit (∞)"
+  },
+  "tooltipLimitFetched": {
+    "message": "Monthly limit $LIMIT$ (auto-fetched $DATE$)",
+    "placeholders": {
+      "limit": { "content": "$1", "example": "200" },
+      "date": { "content": "$2", "example": "12/27/2026" }
+    }
+  },
+  "tooltipLimitBundled": {
+    "message": "Monthly limit $LIMIT$ (bundled)",
+    "placeholders": {
+      "limit": { "content": "$1", "example": "200" }
+    }
+  },
+  "popupTitle": {
+    "message": "Monthly limit plan"
+  },
+  "planGo": {
+    "message": "Go ($10/mo)"
+  },
+  "planGoPlus": {
+    "message": "Go Plus ($40/mo)"
+  },
+  "statusFresh": {
+    "message": "Limits: auto-fetched on $DATE$ (updated by opening the Go page)",
+    "placeholders": {
+      "date": { "content": "$1", "example": "12/27/2026" }
+    }
+  },
+  "statusStale": {
+    "message": "Limits are stale. Open the Go subscription page to refresh."
+  },
+  "statusBundled": {
+    "message": "Limits: bundled. Open the Go subscription page to fetch automatically."
+  }
+}

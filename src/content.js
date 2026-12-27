@@ -5,9 +5,21 @@
   if (!OCR) return;
 
   const ATTR = 'data-ocr';
-  const HEADER_TEXT = '消費率（月）';
   const MODEL_HEADER_RE = /model|モデル/i;
   const COST_HEADER_RE = /cost|コスト|料金|費用|使用額|spend/i;
+
+  /** chrome.i18n のメッセージ取得。無い環境では英語フォールバック */
+  function t(key, fallback, subs) {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.i18n && chrome.i18n.getMessage) {
+        const s = chrome.i18n.getMessage(key, subs || []);
+        if (s) return s;
+      }
+    } catch (e) { /* ignore */ }
+    return fallback;
+  }
+
+  const HEADER_TEXT = t('columnHeader', 'Monthly rate');
 
   let plan = 'go';
   let timer = null;
@@ -152,11 +164,16 @@
       td.textContent = rateText;
       td.removeAttribute('data-col');
       td.setAttribute(ATTR, 'rate');
-      td.title = limit === null ? '月間上限が不明なモデル'
-        : limit === Infinity ? '上限なし（∞）'
-        : '月間上限 $' + limit + (harvestedAt
-            ? '（自動取得 ' + new Date(harvestedAt).toLocaleDateString('ja-JP') + '）'
-            : '（内蔵）');
+      if (limit === null) {
+        td.title = t('tooltipUnknown', 'Unknown monthly limit');
+      } else if (limit === Infinity) {
+        td.title = t('tooltipUnlimited', 'No limit (∞)');
+      } else if (harvestedAt) {
+        td.title = t('tooltipLimitFetched', 'Monthly limit $' + limit + ' (auto-fetched)',
+          [String(limit), new Date(harvestedAt).toLocaleDateString()]);
+      } else {
+        td.title = t('tooltipLimitBundled', 'Monthly limit $' + limit + ' (bundled)', [String(limit)]);
+      }
       costCell.after(td);
 
       debugRows.push({

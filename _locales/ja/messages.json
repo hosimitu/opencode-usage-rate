@@ -1,0 +1,48 @@
+{
+  "extensionDescription": {
+    "message": "OpenCode Console のモデル別使用量に「消費率（月）」列を追加する"
+  },
+  "columnHeader": {
+    "message": "消費率（月）"
+  },
+  "tooltipUnknown": {
+    "message": "月間上限が不明なモデル"
+  },
+  "tooltipUnlimited": {
+    "message": "上限なし（∞）"
+  },
+  "tooltipLimitFetched": {
+    "message": "月間上限 $LIMIT$（自動取得 $DATE$）",
+    "placeholders": {
+      "limit": { "content": "$1" },
+      "date": { "content": "$2" }
+    }
+  },
+  "tooltipLimitBundled": {
+    "message": "月間上限 $LIMIT$（内蔵）",
+    "placeholders": {
+      "limit": { "content": "$1" }
+    }
+  },
+  "popupTitle": {
+    "message": "月間上限プラン"
+  },
+  "planGo": {
+    "message": "Go（$10/月）"
+  },
+  "planGoPlus": {
+    "message": "Go Plus（$40/月）"
+  },
+  "statusFresh": {
+    "message": "上限データ: $DATE$ に自動取得（Go ページを開くと更新）",
+    "placeholders": {
+      "date": { "content": "$1" }
+    }
+  },
+  "statusStale": {
+    "message": "上限データが古いです。Go 購読ページを開いて更新してください"
+  },
+  "statusBundled": {
+    "message": "上限データ: 内蔵。Go 購読ページを開くと自動取得します"
+  }
+}

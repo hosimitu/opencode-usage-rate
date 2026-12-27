@@ -14,6 +14,7 @@ OpenCode Console の「モデル別の使用量」テーブルに、**消費率�
 | 上限のないモデル | … | `$0.10` | `—` |
 
 - 月間上限は **Go 購読ページ（`/console/<org>/go`）から自動取得**（初回は同梱の 34 モデル分の表を使用）
+- UI 文言（列見出し・ツールチップ・ポップアップ）は **ブラウザの表示言語** に従う（英語・日本語同梱。`_locales/en` が既定、`_locales/ja` を同梱。他言語は英語）
 - プランはポップアップから **Go / Go Plus** を切替（即時反映・リロード不要）
 - 権限は `storage` のみ。外部通信なし。Cookie・トークン・メールアドレスは読みません
 - ビルド不要・依存ゼロ（Node はテストにのみ使用）
@@ -27,7 +28,7 @@ OpenCode Console の「モデル別の使用量」テーブルに、**消費率�
 
 ## 使い方
 
-- 列見出しは `消費率（月）`（日本語 UI での表記）。表の最右に追加されます。
+- 列見出しはブラウザの表示言語に従います: `消費率（月）`（日本語） / `Monthly rate`（英語）。表の最右に追加されます。
 - **列の意味は常に「表示中の期間のコスト ÷ 月間上限」**。期間セレクタ（今日 / 今週 / 今月）を変えると値も変わります（分母は月間上限のまま）。
 - 月間の進捗を見たいときは **「今月」** を選んでください。
 - セルにマウスを乗せると月間上限と出所が出ます: `月間上限 $200（自動取得 2026/12/27）` ／ `（内蔵）`。
@@ -67,7 +68,8 @@ src/rate.js     純粋計算: コスト文字列の解析 / 率 / 表示フォ�
 src/limits.js   上限表（34 モデル）・名前の正規化・ALIASES・取得値の解決
 src/content.js  使用量ページでの列注入 + Go ページでの上限取得（MutationObserver）
 popup/          Go / Go Plus 切替・取得日の表示
-test/           node:test（60 件）。content.js は実ページで手動検証
+_locales/       UI 文言: en（既定）と ja
+test/           node:test（67 件）。content.js は実ページで手動検証
 ```
 
 - 検出はクラス名に依存しないヒューリスティック: ヘッダーに `モデル` と `コスト` を持つ `<table>` を探す。
@@ -91,7 +93,7 @@ test/           node:test（60 件）。content.js は実ページで手動検�
 ## 開発
 
 ```bash
-node --test   # 60 tests / Node 20+（`node --test test/` は Node 24 で失敗するので引数なし）
+node --test   # 67 tests / Node 20+（`node --test test/` は Node 24 で失敗するので引数なし）
 ```
 
 デバッグ: 使用量ページの URL に `?ocr-debug=1` を付ける（または DevTools で `localStorage.setItem('ocr-debug','1')`）と、Console に `[OCR] plan=go harvested=34 injected=8` と行ごとの表（model / costText / cost / limit / rate）が出ます。
