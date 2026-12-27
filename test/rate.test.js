@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseCost, computeRate, formatPercent } = require('../src/rate.js');
+const { parseCost, computeRate, formatPercent, formatRateText } = require('../src/rate.js');
 
 test('parseCost: "$0.69" → 0.69', () => assert.equal(parseCost('$0.69'), 0.69));
 test('parseCost: "$1,234.56" → 1234.56', () => assert.equal(parseCost('$1,234.56'), 1234.56));
@@ -35,3 +35,13 @@ test('実データ: minimax-m4 $0.31 / $15 → 2.07%', () =>
   assert.equal(formatPercent(computeRate(parseCost('$0.31'), 15)), '2.07%'));
 test('実データ: deepseek-v4.1-flash $4.27 / $100 → 4.27%', () =>
   assert.equal(formatPercent(computeRate(parseCost('$4.27'), 100)), '4.27%'));
+
+// formatRateText: コスト表記が上限値 "<$0.01" のときは率にも "<" を付ける
+test('formatRateText: $1.22 / $200 → 0.61%', () =>
+  assert.equal(formatRateText('$1.22', 1.22, 200), '0.61%'));
+test('formatRateText: <$0.01 / $15 → <0.07%', () =>
+  assert.equal(formatRateText('<$0.01', 0.01, 15), '<0.07%'));
+test('formatRateText: 上限不明なら —（< を付けない）', () =>
+  assert.equal(formatRateText('<$0.01', 0.01, null), '—'));
+test('formatRateText: 上限 ∞ なら —', () =>
+  assert.equal(formatRateText('<$0.01', 0.01, Infinity), '—'));

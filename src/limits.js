@@ -44,8 +44,9 @@ const LIMITS = {
 
 /** 使用量ページに出る別名 → LIMITS のキー（normalizeModel 後の文字列で書く） */
 const ALIASES = {
-  // 使用量ページの表示名は 'deepseek-v4.1-flash'（2026-12-27 のキャプチャで確認）。
-  // 公開表の 'DeepSeek V4.1 Flash 1214' に寄せる。仮定: 非 Fast 版（Go $100）。Fast 版なら Go $20。
+  // 使用量ページの表示名は 'deepseek-v4.1-flash'（2026-12-27 の実画面で確認）。
+  // 公開表の 'DeepSeek V4.1 Flash 1214'（Go $100）に寄せる。確認根拠: 実画面 $4.32 → 4.32%、
+  // 8 モデルの合計 ≈8.85% ≒ 公式の月間バー 8%（Fast 版 $20 なら 21.60%・合計 ≈26% で合わない）。
   'deepseek v4.1 flash': 'deepseek v4.1 flash 1214'
 };
 

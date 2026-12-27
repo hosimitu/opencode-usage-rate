@@ -28,13 +28,31 @@ function formatPercent(rate) {
   return (Math.round(pct * 100) / 100).toFixed(2) + '%';
 }
 
+/**
+ * コスト表記つきの消費率表示。
+ * "$1.22" → "0.61%"。表記が上限値（"<$0.01"）なら率も上限値として "<0.07%" を返す。
+ */
+function formatRateText(costText, cost, limit) {
+  const base = formatPercent(computeRate(cost, limit));
+  if (typeof costText === 'string' && /^\s*</.test(costText) && base !== '—' && base.charAt(0) !== '<') {
+    return '<' + base;
+  }
+  return base;
+}
+
 if (typeof globalThis !== 'undefined') {
   globalThis.OCR = Object.assign(globalThis.OCR || {}, {
     parseCost: parseCost,
     computeRate: computeRate,
-    formatPercent: formatPercent
+    formatPercent: formatPercent,
+    formatRateText: formatRateText
   });
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { parseCost: parseCost, computeRate: computeRate, formatPercent: formatPercent };
+  module.exports = {
+    parseCost: parseCost,
+    computeRate: computeRate,
+    formatPercent: formatPercent,
+    formatRateText: formatRateText
+  };
 }

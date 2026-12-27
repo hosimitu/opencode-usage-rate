@@ -33,3 +33,10 @@ test('実名: glm-5.3 → Go $200', () => assert.equal(limitFor('glm-5.3', 'go')
 test('実名: minimax-m4 → Go $15', () => assert.equal(limitFor('minimax-m4', 'go'), 15));
 test('実名: deepseek-v4.1-flash → ALIASES 経由で Go $100', () =>
   assert.equal(limitFor('deepseek-v4.1-flash', 'go'), 100));
+
+// 2026-12-27 の実画面（8 行）で判明した残り 5 スラグ
+test('実名: deepseek-v4-pro → Go $15', () => assert.equal(limitFor('deepseek-v4-pro', 'go'), 15));
+test('実名: gemini-4-argon → Go $15', () => assert.equal(limitFor('gemini-4-argon', 'go'), 15));
+test('実名: hy4 → Go $60', () => assert.equal(limitFor('hy4', 'go'), 60));
+test('実名: kimi-k3.1-pro → Go $60', () => assert.equal(limitFor('kimi-k3.1-pro', 'go'), 60));
+test('実名: gpt-6-luna → Go $15', () => assert.equal(limitFor('gpt-6-luna', 'go'), 15));

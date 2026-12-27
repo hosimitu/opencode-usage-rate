@@ -72,6 +72,7 @@
       const th = costHeader.cloneNode(true);
       th.textContent = HEADER_TEXT;
       th.setAttribute(ATTR, 'header');
+      th.removeAttribute('data-col');
       costHeader.after(th);
     }
 
@@ -81,12 +82,15 @@
       const costCell = cells[d.costIndex];
       if (!costCell) return;
       const model = textOf(cells[d.modelIndex]);
-      const cost = OCR.parseCost(textOf(costCell));
+      const costText = textOf(costCell);
+      const cost = OCR.parseCost(costText);
       const limit = OCR.limitFor(model, plan);
       const rate = OCR.computeRate(cost, limit);
+      const rateText = OCR.formatRateText(costText, cost, limit);
 
       const td = costCell.cloneNode(true);
-      td.textContent = OCR.formatPercent(rate);
+      td.textContent = rateText;
+      td.removeAttribute('data-col');
       td.setAttribute(ATTR, 'rate');
       td.title = limit === null ? '月間上限が不明なモデル'
         : limit === Infinity ? '上限なし（∞）'
@@ -95,10 +99,10 @@
 
       debugRows.push({
         model: model,
-        costText: textOf(costCell),
+        costText: costText,
         cost: cost,
         limit: limit,
-        rate: OCR.formatPercent(rate)
+        rate: rateText
       });
     });
 
