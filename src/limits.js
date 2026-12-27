@@ -76,13 +76,66 @@ function limitFor(modelName, plan) {
   return plan === 'goPlus' ? entry.goPlus : entry.go;
 }
 
+/**
+ * "$15" → 15。"∞" → Infinity。数値が無ければ null。
+ * storage は JSON 化するので Infinity が消える → 生テキストを保存し都度パースする。
+ */
+function parseLimitValue(text) {
+  if (typeof text !== 'string') return null;
+  const t = text.replace(/\u00a0/g, ' ').trim();
+  if (t === '∞') return Infinity;
+  const m = t.match(/-?\d[\d,]*(?:\.\d+)?/);
+  if (!m) return null;
+  const n = Number(m[0].replace(/,/g, ''));
+  return Number.isFinite(n) ? n : null;
+}
+
+/** [{name, go, goPlus}]（生テキスト）→ { [normalizeModel(name)]: { go, goPlus } } */
+function parseLimitRows(rows) {
+  const out = {};
+  if (!Array.isArray(rows)) return out;
+  rows.forEach(function (r) {
+    if (!r || typeof r.name !== 'string') return;
+    const key = normalizeModel(r.name);
+    if (!key) return;
+    const go = parseLimitValue(r.go);
+    const goPlus = parseLimitValue(r.goPlus);
+    if (go === null && goPlus === null) return;
+    out[key] = { go: go === null ? goPlus : go, goPlus: goPlus === null ? go : goPlus };
+  });
+  return out;
+}
+
+/** 月間上限の解決: ALIASES → harvested → 静的 LIMITS → null（曖昧な自動 prefix マッチはしない） */
+function resolveLimit(modelName, plan, harvested) {
+  const raw = normalizeModel(modelName);
+  if (!raw) return null;
+  const key = Object.prototype.hasOwnProperty.call(ALIASES, raw) ? ALIASES[raw] : raw;
+  const h = harvested || {};
+  let entry = null;
+  if (Object.prototype.hasOwnProperty.call(h, key)) entry = h[key];
+  else if (Object.prototype.hasOwnProperty.call(LIMITS, key)) entry = LIMITS[key];
+  if (!entry) return null;
+  return plan === 'goPlus' ? entry.goPlus : entry.go;
+}
+
 if (typeof globalThis !== 'undefined') {
   globalThis.OCR = Object.assign(globalThis.OCR || {}, {
     LIMITS: LIMITS,
     normalizeModel: normalizeModel,
-    limitFor: limitFor
+    limitFor: limitFor,
+    parseLimitValue: parseLimitValue,
+    parseLimitRows: parseLimitRows,
+    resolveLimit: resolveLimit
   });
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { LIMITS: LIMITS, normalizeModel: normalizeModel, limitFor: limitFor };
+  module.exports = {
+    LIMITS: LIMITS,
+    normalizeModel: normalizeModel,
+    limitFor: limitFor,
+    parseLimitValue: parseLimitValue,
+    parseLimitRows: parseLimitRows,
+    resolveLimit: resolveLimit
+  };
 }
