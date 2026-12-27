@@ -1,73 +1,101 @@
-# OpenCode Usage Rate（Chrome 拡張 / MV3）
+# OpenCode Usage Rate
 
-OpenCode Console の使用量ページ（モデル別使用量テーブル）の「コスト」列の右隣に、**消費率（月）** = 表示中の期間のコスト ÷ 月間上限 を % で表示する列を 1 列追加する拡張。
+[![test](https://github.com/hosimitu/opencode-usage-rate/actions/workflows/test.yml/badge.svg)](https://github.com/hosimitu/opencode-usage-rate/actions/workflows/test.yml)
 
-- 例: `glm-5.3` のコストが `$1.22` なら、Go の月間上限 $200 に対して `0.61%`
-- 上限なし（∞）のモデルや、上限が引けない未知モデルは `—`
+OpenCode Console の「モデル別の使用量」テーブルの右端に、**消費率（月）** 列 ― 表示中の期間のコスト ÷ 月間上限 ― を 1 列追加する Chrome 拡張（Manifest V3）です。
+
+| モデル | … | コスト | 消費率（月） |
+| --- | --- | --- | --- |
+| `glm-5.3` | … | `$1.22` | `0.61%` |
+| `deepseek-v4.1-flash` | … | `$4.32` | `4.32%` |
+| `gpt-6-luna` | … | `<$0.01` | `<0.07%` |
+| 上限のないモデル | … | `$0.10` | `—` |
+
+- 月間上限は **Go 購読ページ（`/console/<org>/go`）から自動取得**（初回は同梱の 34 モデル分の表を使用）
+- プランはポップアップから **Go / Go Plus** を切替（即時反映・リロード不要）
+- 権限は `storage` のみ。外部通信なし。Cookie・トークン・メールアドレスは読みません
+- ビルド不要・依存ゼロ（Node はテストにのみ使用）
 
 ## インストール
 
-1. `chrome://extensions` を開く → 右上「デベロッパーモード」を ON
-2. 「パッケージ化されていない拡張機能を読み込む」→ このフォルダ（`opencode-usage-rate`）を選ぶ
-3. 使用量ページ（`https://opencode.ai/console/.../usage/me`）を開く
+1. このリポジトリを clone（または ZIP で取得）
+2. `chrome://extensions` を開く → 右上「デベロッパーモード」を ON
+3. 「パッケージ化されていない拡張機能を読み込む」→ このフォルダを選択
+4. `https://opencode.ai/console/<org>/usage/me` を開く（要ログイン）
 
 ## 使い方
 
-- 列見出しは `消費率（月）`。表の最右に追加される。
-- プランは既定で **Go**。ツールバーの拡張アイコンから **Go Plus** に切り替えられる（即時反映、リロード不要）。
-- **列の意味は常に「表示中の期間のコスト ÷ 月間上限」。** 期間セレクタを「今日」「今月」「過去 7 日」に変えると値も変わる（分母は月間上限のまま）。月間の進捗を見たいときは「今月」を選ぶ。
-- 各セルのツールチップに、そのモデルの月間上限（例: `月間上限 $200`）が出る。数値が変だと思ったらここで上限を確認できる。
+- 列見出しは `消費率（月）`。表の最右に追加されます。
+- **列の意味は常に「表示中の期間のコスト ÷ 月間上限」**。期間セレクタを「今日」「今週」「今月」に変えると値も変わります（分母は月間上限のまま）。
+- 月間の進捗を見たいときは **「今月」** を選んでください。
+- セルにマウスを乗せると月間上限と出所が出ます: `月間上限 $200（自動取得 2026/12/27）` ／ `（内蔵）`。
+- 上限 ∞ のモデル、上限が引けないモデルは `—` を表示します（推測では埋めません）。
+- ポップアップ（ツールバーの 🧩 → OpenCode Usage Rate）で Go / Go Plus を切替。上限データの取得日も表示します。
 
-## 今後の保守（モデル / 月間上限が変わったとき）
+## 月間上限の自動同期
 
-通常は**何もしなくてよい**。Go 購読ページ（`https://opencode.ai/console/<org>/go`）を開くと、その場で「利用枠」表を読み取って `chrome.storage.local` に保存し、使用量ページの「消費率（月）」はその取得値を優先する（同梱の静的 `LIMITS` はフォールバック）。
-使用量ページのツールチップは `月間上限 $200（自動取得 2026/12/27）`／未取得なら `（内蔵）` の形になる。
+**Go 購読ページ `https://opencode.ai/console/<org>/go` を開くだけ** で、その場で「利用枠」表（34 行）を読み取り、`chrome.storage.local` に保存します。使用量ページは取得値を優先し、同梱の静的 `LIMITS` はフォールバックになります。
+
+- 反映まで: Go ページを開いて 1〜2 秒 → 使用量ページを開き直す（または再表示）
+- 60 日を過ぎた取得値は使いません（古い値での誤表示を防ぐため）
+- 取得に失敗しても計算は同梱値で継続します
 
 ### うまく更新されないとき
 
-1. ポップアップの表示を確認: 「内蔵」のまま／「古い」→ Go 購読ページを開いて 1〜2 秒待つ
+1. ポップアップの表示を確認: 「内蔵」／「古い」→ Go 購読ページを開いて待つ
 2. Go ページを `?ocr-debug=1` で開き、Console に `[OCR] harvested 34 models from Go page → storage.local` が出るか
-3. 出ない → OpenCode が DOM を変えた可能性。`src/content.js` の `collectLimitRows()` のセレクタを実ページに合わせて修正
-   - 手がかり: `th[scope="row"] span[translate="no"]`（モデル名）、`[data-slot="plan-value"][data-tier="go"|"go-plus"]`（上限）
-4. それまで計算は静的 `LIMITS` で継続する（ポップアップが「内蔵」と示す）
+3. 出ない → OpenCode 側の DOM が変わった可能性。`src/content.js` の `collectLimitRows()` / `pickPlanValue()` を実ページに合わせて修正
+   - 手がかり: モデル名 `th[scope="row"] span[translate="no"]`、上限 `[data-slot="plan-value"][data-tier="go"|"go-plus"]`
+   - 注意: 1 行に同じ `plan-value` が 2 組ある（推定リクエスト数と月間上限）。`$`/`∞` で始まる **末尾** の値を採る
+4. それまでは同梱値で計算を継続（ポップアップが「内蔵」と示す）
 
 ### `—` が出る新モデルがあるとき
 
-取得データにも静的 `LIMITS` にもキーが無いだけ。使用量ページの `?ocr-debug=1` で `limit: null` の `model` を見て、
-`src/limits.js` の `ALIASES` に `'<正規化後の slug>': '<LIMITS / Go ページのキー>'` を追記 → 再読み込み。
-（曖昧な自動マッチは**しない**設計なので、`—` は誤表示より安全）
+取得値にも `LIMITS` にもキーが無いだけです。使用量ページを `?ocr-debug=1` で開き `limit: null` の `model` を確認 → `src/limits.js` の `ALIASES` に `'<正規化後の slug>': '<キー>'` を追記 → 拡張を再読み込み。
+（曖昧な自動マッチはしません。誤った % を出すより `—` のほうが安全なため）
 
-### 手動で静的な値も直したいとき（フォールバック用）
+### 同梱値も手で直すとき
 
-`src/limits.js` の `LIMITS` の数値を書き換える → `node --test`（件数が変わったら `test/limits.test.js` の「LIMITS は 34 モデル」も更新）→ 再読み込み。
-公開 `https://opencode.ai/ja/console/go` の表は更新が遅れることがあるので、正は Go 購読ページ。
+`src/limits.js` の `LIMITS` を書き換える → `node --test`（モデル数が変わったら `test/limits.test.js` の「LIMITS は 34 モデル」も更新）→ 拡張を再読み込み。
 
-## 校正（表示名の別名）
+## 仕組み
 
-使用量ページのモデル名が公開表の名前と一致しない場合は `src/limits.js` の `ALIASES` に追記する。
+```
+src/rate.js     純粋計算: コスト文字列の解析 / 率 / 表示フォーマット
+src/limits.js   上限表（34 モデル）・名前の正規化・ALIASES・取得値の解決
+src/content.js  使用量ページでの列注入 + Go ページでの上限取得（MutationObserver）
+popup/          Go / Go Plus 切替・取得日の表示
+test/           node:test（60 件）。content.js は実ページで手動検証
+```
 
-1. 使用量ページの URL 末尾に `?ocr-debug=1` を付けて開く（または DevTools で `localStorage.setItem('ocr-debug','1')` → リロード）
-2. Console に `[OCR] plan=go harvested=34 injected=N` と表（model / costText / cost / limit / rate）が出る
-3. `limit: null` の行があれば、その `model` の文字列（正規化後）→ `LIMITS` のキー を `ALIASES` に追加
-4. `node --test` → 拡張を再読み込み
+- 検出はクラス名に依存しないヒューリスティック: ヘッダーに `モデル` と `コスト`（左端/右端）を持つ `<table>` を探す。
+- セルは `cloneNode(true)` してテキストだけ差し替え（ソート・ホバー等の見た目を保つ）。
+- SPA の再描画には `MutationObserver`（300ms デバウンス）で追従し、再注入しても重複しません。
+- 上限の解決順は `ALIASES → 自動取得値 → 同梱 LIMITS → —`。
 
-既知の別名:
+## プライバシー
 
-| 使用量ページの表示 | LIMITS のキー | 月間上限（Go） |
-| --- | --- | --- |
-| `deepseek-v4.1-flash` | `deepseek v4.1 flash 1214` | $100（実測 $4.32→4.32% で確定） |
+- 読み取るのは **画面に表示されている表のテキスト**（モデル名・コスト・上限）だけ。外部への送信は一切ありません。
+- 保存先は `chrome.storage.local` の `ocrLimits`（上限表のテキスト行）と、`chrome.storage.sync` の `plan`（`go` / `goPlus`）だけ。
+- Cookie・セッション・API キー・メールアドレスは読まないし保存しません。
 
-## 注意
+## 既知の制限
 
-- 月間上限は「そのモデルだけを使った場合の月間値」。Go は全モデル共通の利用枠を消費するため、実際の合計消費は各モデルの消費率の合計に近づく（実測 2026-12-27: 8 モデル合計 ≈8.85% ≒ 公式の月間バー 8%）。
-- 月間上限のリセットは課金サイクル（例: 「2027年1月3日に更新」）で、暦月とは少しズレる。「今月」表示との組合せは近似値。
-- コストが `<$0.01` のような上限表記のときは、率も `<0.07%` と `<` 付きで表示する。
-- `fixtures/` は取得した DOM キャプチャの置き場（`.gitignore` 済み・非公開）。org ID やメールアドレスを含む場合があるのでコミットしない。
+- 消費率の分母は「そのモデルだけを使った場合の月間上限」。Go は全モデル共通の利用枠を消費するため、実際の消費は各モデルの消費率の合計に近づきます。
+- 月間上限のリセットは課金サイクル（例: 「2027年1月3日に更新」）で暦月と少しズレます。「今月」表示との組合せは近似値です。
+- 上限データは DOM 取得のため OpenCode の UI 変更に弱い（同梱値のフォールバックあり）。
+- 確認環境: Chrome / Manifest V3 / 2026-12-27 時点の OpenCode Console。
 
-## テスト
+## 開発
 
 ```bash
-node --test
-# tests 60 / pass 60 / fail 0
-# 注: `node --test test/` は Node 24 で MODULE_NOT_FOUND になるため、引数なし（既定の glob）で実行する
+node --test            # 60 tests / Node 20+（test/ を引数にすると Node 24 で失敗するので引数なし）
 ```
+
+デバッグ: 使用量ページの URL に `?ocr-debug=1` を付ける（または DevTools で `localStorage.setItem('ocr-debug','1')`）と、Console に `[OCR] plan=go harvested=34 injected=8` と行ごとの表（model / costText / cost / limit / rate）が出ます。
+
+`fixtures/` はローカル検証用のキャプチャ置き場で `.gitignore` 済みです（org ID 等を含む場合があるためコミットしない）。
+
+## ライセンス
+
+[MIT](LICENSE)

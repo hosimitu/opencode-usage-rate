@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OpenCode Usage Rate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "OpenCode Console のモデル別使用量に「消費率（月）」列を追加する",
   "permissions": ["storage"],
   "action": {
