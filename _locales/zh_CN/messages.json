@@ -1,0 +1,48 @@
+{
+  "extensionDescription": {
+    "message": "为 OpenCode Console 的按模型使用量表格添加「消费率（月）」列的 Chrome 扩展"
+  },
+  "columnHeader": {
+    "message": "消费率（月）"
+  },
+  "tooltipUnknown": {
+    "message": "未知的月度上限"
+  },
+  "tooltipUnlimited": {
+    "message": "无上限（∞）"
+  },
+  "tooltipLimitFetched": {
+    "message": "月度上限 $LIMIT$（自动获取 $DATE$）",
+    "placeholders": {
+      "limit": { "content": "$1" },
+      "date": { "content": "$2" }
+    }
+  },
+  "tooltipLimitBundled": {
+    "message": "月度上限 $LIMIT$（内置）",
+    "placeholders": {
+      "limit": { "content": "$1" }
+    }
+  },
+  "popupTitle": {
+    "message": "月度上限套餐"
+  },
+  "planGo": {
+    "message": "Go（$10/月）"
+  },
+  "planGoPlus": {
+    "message": "Go Plus（$40/月）"
+  },
+  "statusFresh": {
+    "message": "上限数据：$DATE$ 自动获取（打开 Go 页面即可更新）",
+    "placeholders": {
+      "date": { "content": "$1" }
+    }
+  },
+  "statusStale": {
+    "message": "上限数据已过期。请打开 Go 订阅页面刷新"
+  },
+  "statusBundled": {
+    "message": "上限数据：内置。打开 Go 订阅页面将自动获取"
+  }
+}

@@ -6,9 +6,11 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
-const en = read('_locales/en/messages.json');
-const ja = read('_locales/ja/messages.json');
+
+const LOCALES = ['en', 'ja', 'zh_CN'];
+const messages = Object.fromEntries(LOCALES.map((l) => [l, read('_locales/' + l + '/messages.json')]));
 const manifest = read('manifest.json');
+const en = messages.en;
 
 const REQUIRED = [
   'extensionDescription', 'columnHeader', 'tooltipUnknown', 'tooltipUnlimited',
@@ -16,60 +18,65 @@ const REQUIRED = [
   'statusFresh', 'statusStale', 'statusBundled'
 ];
 
-test('_locales: en と ja のキー集合が一致する', () =>
-  assert.deepEqual(Object.keys(en).sort(), Object.keys(ja).sort()));
-
-test('_locales: 必須キーが両言語とも message を持つ', () => {
-  REQUIRED.forEach((k) => {
-    assert.ok(en[k] && en[k].message, 'en missing: ' + k);
-    assert.ok(ja[k] && ja[k].message, 'ja missing: ' + k);
+test('_locales: en / ja / zh_CN がそろっている', () => {
+  LOCALES.forEach((l) => {
+    assert.ok(fs.existsSync(path.join(root, '_locales', l, 'messages.json')), 'missing locale: ' + l);
   });
 });
 
-test('manifest: default_locale=en で _locales が両方ある', () => {
-  assert.equal(manifest.default_locale, 'en');
-  assert.ok(fs.existsSync(path.join(root, '_locales/en/messages.json')));
-  assert.ok(fs.existsSync(path.join(root, '_locales/ja/messages.json')));
+test('_locales: 全ロケールのキー集合が en と一致する', () => {
+  LOCALES.forEach((l) => {
+    assert.deepEqual(Object.keys(messages[l]).sort(), Object.keys(en).sort(), 'key mismatch: ' + l);
+  });
 });
 
-test('manifest: __MSG_xxx__ の参照先が両ロケールに存在する', () => {
+test('_locales: 必須キーが全ロケールで message を持つ', () => {
+  LOCALES.forEach((l) => {
+    REQUIRED.forEach((k) => {
+      assert.ok(messages[l][k] && messages[l][k].message, l + ' missing: ' + k);
+    });
+  });
+});
+
+test('manifest: default_locale=en', () => assert.equal(manifest.default_locale, 'en'));
+
+test('manifest: __MSG_xxx__ の参照先が全ロケールに存在する', () => {
   const refs = JSON.stringify(manifest).match(/__MSG_[A-Za-z0-9_]+__/g) || [];
   assert.ok(refs.length > 0);
   refs.forEach((r) => {
     const k = r.slice(6, -2);
-    assert.ok(en[k] && en[k].message, 'en missing ' + k);
-    assert.ok(ja[k] && ja[k].message, 'ja missing ' + k);
+    LOCALES.forEach((l) => assert.ok(messages[l][k] && messages[l][k].message, l + ' missing ' + k));
   });
 });
 
-test('popup.html: __MSG_xxx__ の参照先が両ロケールに存在する', () => {
+test('popup.html: __MSG_xxx__ の参照先が全ロケールに存在する', () => {
   const html = fs.readFileSync(path.join(root, 'popup/popup.html'), 'utf8');
   const refs = html.match(/__MSG_[A-Za-z0-9_]+__/g) || [];
   assert.ok(refs.length > 0);
   refs.forEach((r) => {
     const k = r.slice(6, -2);
-    assert.ok(en[k] && en[k].message, 'en missing ' + k);
-    assert.ok(ja[k] && ja[k].message, 'ja missing ' + k);
+    LOCALES.forEach((l) => assert.ok(messages[l][k] && messages[l][k].message, l + ' missing ' + k));
   });
 });
 
-test('placeholders: メッセージ中の $NAME$ に定義がある（両言語）', () => {
-  [en, ja].forEach((loc) => {
+test('placeholders: メッセージ中の $NAME$ に定義がある（全ロケール）', () => {
+  LOCALES.forEach((l) => {
+    const loc = messages[l];
     Object.keys(loc).forEach((k) => {
       const m = loc[k];
       const tokens = (m.message.match(/\$[A-Za-z0-9_]+\$/g) || []).map((s) => s.slice(1, -1).toLowerCase());
       tokens.forEach((t) => {
-        assert.ok(m.placeholders && m.placeholders[t], k + ' missing placeholder: ' + t);
+        assert.ok(m.placeholders && m.placeholders[t], l + '/' + k + ' missing placeholder: ' + t);
       });
     });
   });
 });
 
-test('placeholders: tooltipLimitFetched は $LIMIT$→$1 / $DATE$→$2', () => {
-  [en, ja].forEach((loc) => {
-    const m = loc.tooltipLimitFetched;
-    assert.equal(m.placeholders.limit.content, '$1');
-    assert.equal(m.placeholders.date.content, '$2');
-    assert.ok(m.message.includes('$LIMIT$') && m.message.includes('$DATE$'));
+test('placeholders: tooltipLimitFetched は $LIMIT$→$1 / $DATE$→$2（全ロケール）', () => {
+  LOCALES.forEach((l) => {
+    const m = messages[l].tooltipLimitFetched;
+    assert.equal(m.placeholders.limit.content, '$1', l);
+    assert.equal(m.placeholders.date.content, '$2', l);
+    assert.ok(m.message.includes('$LIMIT$') && m.message.includes('$DATE$'), l);
   });
 });

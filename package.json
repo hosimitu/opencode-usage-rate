@@ -1,6 +1,6 @@
 {
   "name": "opencode-usage-rate",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Chrome extension that adds a monthly usage-rate (cost / monthly limit) column to the OpenCode Console usage-by-model table",
   "license": "MIT",
   "private": true,

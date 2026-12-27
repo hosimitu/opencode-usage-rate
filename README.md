@@ -14,7 +14,7 @@ A Chrome extension (Manifest V3) that adds one column, **Monthly usage rate**, t
 | a model with no limit | … | `$0.10` | `—` |
 
 - Monthly limits are fetched **automatically from your Go subscription page** (`/console/<org>/go`), with a bundled table of 34 models as fallback
-- UI strings (column header, tooltips, popup) follow your **browser language** — English and Japanese are bundled (`_locales/en`, `_locales/ja`), other languages fall back to English
+- UI strings (column header, tooltips, popup) follow your **browser language** — English, Japanese, and Simplified Chinese are bundled (`_locales/en`, `_locales/ja`, `_locales/zh_CN`); other languages fall back to English
 - Switch **Go / Go Plus** from the popup (applied instantly, no reload)
 - Needs only the `storage` permission. No network requests. Does not read cookies, tokens, or email addresses
 - No build step, zero dependencies (Node is used for tests only)
@@ -68,8 +68,8 @@ src/rate.js     Pure math: cost string parsing / rate / formatting
 src/limits.js   Limit table (34 models), name normalization, ALIASES, limit resolution
 src/content.js  Column injection on the usage page + limit harvesting on the Go page (MutationObserver)
 popup/          Go / Go Plus switch and fetched-date display
-_locales/       UI strings: en (default) and ja
-test/           node:test (67 tests). content.js is verified manually on the real pages
+_locales/       UI strings: en (default), ja, zh_CN
+test/           node:test (68 tests). content.js is verified manually on the real pages
 ```
 
 - Detection is a class-name-agnostic heuristic: look for a `<table>` whose header row has the model (`モデル`) and cost (`コスト`) columns.
@@ -93,7 +93,7 @@ test/           node:test (67 tests). content.js is verified manually on the rea
 ## Development
 
 ```bash
-node --test   # 67 tests / Node 20+ (do not pass a directory arg: `node --test test/` fails on Node 24)
+node --test   # 68 tests / Node 20+ (do not pass a directory arg: `node --test test/` fails on Node 24)
 ```
 
 Debug: append `?ocr-debug=1` to the usage page URL (or run `localStorage.setItem('ocr-debug','1')` in DevTools) to see `[OCR] plan=go harvested=34 injected=8` and a per-row table (model / costText / cost / limit / rate) in the console.
