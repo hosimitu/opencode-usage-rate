@@ -20,42 +20,34 @@ OpenCode Console の使用量ページ（モデル別使用量テーブル）の
 
 ## 今後の保守（モデル / 月間上限が変わったとき）
 
-上限データは `src/limits.js` の `LIMITS` と `ALIASES` に静的に持っている。OpenCode が料金やラインナップを変えたときは次で追従する（ログイン不要・約 2 分）。
+通常は**何もしなくてよい**。Go 購読ページ（`https://opencode.ai/console/<org>/go`）を開くと、その場で「利用枠」表を読み取って `chrome.storage.local` に保存し、使用量ページの「消費率（月）」はその取得値を優先する（同梱の静的 `LIMITS` はフォールバック）。
+使用量ページのツールチップは `月間上限 $200（自動取得 2026/12/27）`／未取得なら `（内蔵）` の形になる。
 
-### 料金だけ変わった場合（30 秒）
+### うまく更新されないとき
 
-1. `src/limits.js` の該当行の数値を書き換える（例: `'glm 5.3': { go: 200, goPlus: 400 }`）
-2. `node --test` → 全 pass
-3. `chrome://extensions` でこの拡張の「再読み込み」
+1. ポップアップの表示を確認: 「内蔵」のまま／「古い」→ Go 購読ページを開いて 1〜2 秒待つ
+2. Go ページを `?ocr-debug=1` で開き、Console に `[OCR] harvested 34 models from Go page → storage.local` が出るか
+3. 出ない → OpenCode が DOM を変えた可能性。`src/content.js` の `collectLimitRows()` のセレクタを実ページに合わせて修正
+   - 手がかり: `th[scope="row"] span[translate="no"]`（モデル名）、`[data-slot="plan-value"][data-tier="go"|"go-plus"]`（上限）
+4. それまで計算は静的 `LIMITS` で継続する（ポップアップが「内蔵」と示す）
 
-### モデルが増えた / 減った / 名前が変わった場合
+### `—` が出る新モデルがあるとき
 
-1. 公開ページ https://opencode.ai/ja/console/go の「利用できるモデル」表で最新を確認（ログイン不要）
-2. `LIMITS` に追加 / 削除。キーの書式: 小文字・`-`/`_` は空白・注記（新着 / 一部リージョンのみ / 期間限定）は除く
-   例: 公開表に `New Model X`（Go $25 / Go Plus $80）なら
-   `LIMITS['new model x'] = { go: 25, goPlus: 80 }`
-   使用量ページ側のスラグが `new-model-x-fast` なら `ALIASES['new model x fast'] = 'new model x'`
-3. **`test/limits.test.js` の「LIMITS は 34 モデル」の件数も更新**（忘れるとテストだけ落ちる）
-4. 使用量ページのスラグ（例: `deepseek-v4.1-flash`）が LIMITS のキーと一致しない場合は `ALIASES` に追記
-5. `node --test` → 全 pass → 拡張を再読み込み
-6. 使用量ページの URL に `?ocr-debug=1` を付けて開き、Console の表で `limit` に null が無いこと・画面に `—` が出ていないことを確認
+取得データにも静的 `LIMITS` にもキーが無いだけ。使用量ページの `?ocr-debug=1` で `limit: null` の `model` を見て、
+`src/limits.js` の `ALIASES` に `'<正規化後の slug>': '<LIMITS / Go ページのキー>'` を追記 → 再読み込み。
+（曖昧な自動マッチは**しない**設計なので、`—` は誤表示より安全）
 
-### 更新できたかの確認（ずれ検出のコツ）
+### 手動で静的な値も直したいとき（フォールバック用）
 
-「今月」表示で、拡張の列の合計 ≈ ページ上部の公式「月間 ○% 使用済み」バーなら OK
-（実測 2026-12-27: 合計 8.85% ≒ 公式 8%。差は暦月と課金サイクルのズレ＋`<$0.01` の丸め）。
-
-### 更新を忘れたときの挙動
-
-- 未知のモデル → `—` を表示（誤った数字は出さない）。手順 4 で直る。
-- 古い上限値 → **気づかず誤った % を出し続ける**（静的データの宿命）。上の合計チェックで検出する。
+`src/limits.js` の `LIMITS` の数値を書き換える → `node --test`（件数が変わったら `test/limits.test.js` の「LIMITS は 34 モデル」も更新）→ 再読み込み。
+公開 `https://opencode.ai/ja/console/go` の表は更新が遅れることがあるので、正は Go 購読ページ。
 
 ## 校正（表示名の別名）
 
 使用量ページのモデル名が公開表の名前と一致しない場合は `src/limits.js` の `ALIASES` に追記する。
 
 1. 使用量ページの URL 末尾に `?ocr-debug=1` を付けて開く（または DevTools で `localStorage.setItem('ocr-debug','1')` → リロード）
-2. Console に `[OCR] plan=go injected=N` と表（model / costText / cost / limit / rate）が出る
+2. Console に `[OCR] plan=go harvested=34 injected=N` と表（model / costText / cost / limit / rate）が出る
 3. `limit: null` の行があれば、その `model` の文字列（正規化後）→ `LIMITS` のキー を `ALIASES` に追加
 4. `node --test` → 拡張を再読み込み
 
@@ -76,6 +68,6 @@ OpenCode Console の使用量ページ（モデル別使用量テーブル）の
 
 ```bash
 node --test
-# tests 43 / pass 43 / fail 0
+# tests 60 / pass 60 / fail 0
 # 注: `node --test test/` は Node 24 で MODULE_NOT_FOUND になるため、引数なし（既定の glob）で実行する
 ```

@@ -11,6 +11,10 @@
 
   let plan = 'go';
   let timer = null;
+  let harvested = null;
+  let harvestedAt = 0;
+  const STALE_MS = 60 * 24 * 60 * 60 * 1000;
+  const GO_PATH_RE = /\/console\/(?:[^/]+\/)?go\/?$/;
 
   function textOf(el) {
     return el ? (el.textContent || '').trim() : '';
@@ -63,6 +67,62 @@
     });
   }
 
+  // ---- Go 購読ページ（/console/<org>/go）からの上限取得 ----
+  // 行には plan-value が 2 組ある（推定リクエスト数 / 月間上限）。金額か ∞ で始まる最後の値を採る。
+  function pickPlanValue(tr, tier) {
+    const els = tr.querySelectorAll('[data-slot="plan-value"][data-tier="' + tier + '"]');
+    for (let i = els.length - 1; i >= 0; i--) {
+      const t = (els[i].textContent || '').trim();
+      if (/^[$∞]/.test(t)) return t;
+    }
+    return null;
+  }
+
+  function collectLimitRows(doc) {
+    const rows = [];
+    Array.prototype.forEach.call(doc.querySelectorAll('tr'), function (tr) {
+      const nameEl = tr.querySelector('th[scope="row"] span[translate="no"]');
+      if (!nameEl) return;
+      const go = pickPlanValue(tr, 'go');
+      const goPlus = pickPlanValue(tr, 'go-plus');
+      if (!go || !goPlus) return;
+      rows.push({
+        name: (nameEl.textContent || '').trim(),
+        go: go,
+        goPlus: goPlus
+      });
+    });
+    return rows;
+  }
+
+  function acceptHarvest(d) {
+    if (d && d.version === 1 && Array.isArray(d.rows) &&
+        typeof d.fetchedAt === 'number' && Date.now() - d.fetchedAt < STALE_MS) {
+      harvested = OCR.parseLimitRows(d.rows);
+      harvestedAt = d.fetchedAt;
+    } else {
+      harvested = null;
+      harvestedAt = 0;
+    }
+  }
+
+  let lastHarvestJson = '';
+  function tryHarvest() {
+    if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) return;
+    if (!GO_PATH_RE.test(location.pathname)) return;
+    const rows = collectLimitRows(document);
+    if (rows.length < 20) return;            // 折りたたみ・読込中の半端な表は保存しない
+    const json = JSON.stringify(rows);
+    if (json === lastHarvestJson) return;    // 同一内容の書き直しを防ぐ
+    lastHarvestJson = json;
+    chrome.storage.local.set(
+      { ocrLimits: { version: 1, fetchedAt: Date.now(), source: 'console-go', rows: rows } },
+      function () {
+        if (isDebug()) console.log('[OCR] harvested ' + rows.length + ' models from Go page → storage.local');
+      }
+    );
+  }
+
   function inject() {
     const d = findTableDescriptor();
     if (!d) return;
@@ -84,7 +144,7 @@
       const model = textOf(cells[d.modelIndex]);
       const costText = textOf(costCell);
       const cost = OCR.parseCost(costText);
-      const limit = OCR.limitFor(model, plan);
+      const limit = OCR.resolveLimit(model, plan, harvested);
       const rate = OCR.computeRate(cost, limit);
       const rateText = OCR.formatRateText(costText, cost, limit);
 
@@ -94,7 +154,9 @@
       td.setAttribute(ATTR, 'rate');
       td.title = limit === null ? '月間上限が不明なモデル'
         : limit === Infinity ? '上限なし（∞）'
-        : '月間上限 $' + limit;
+        : '月間上限 $' + limit + (harvestedAt
+            ? '（自動取得 ' + new Date(harvestedAt).toLocaleDateString('ja-JP') + '）'
+            : '（内蔵）');
       costCell.after(td);
 
       debugRows.push({
@@ -107,7 +169,7 @@
     });
 
     if (isDebug()) {
-      console.log('[OCR] plan=' + plan + ' injected=' + debugRows.length);
+      console.log('[OCR] plan=' + plan + ' harvested=' + (harvested ? Object.keys(harvested).length : 0) + ' injected=' + debugRows.length);
       console.table(debugRows);
     }
   }
@@ -117,24 +179,47 @@
     timer = setTimeout(function () {
       timer = null;
       inject();
+      tryHarvest();
     }, 300);
   }
 
   function start() {
     inject();
+    tryHarvest();
     new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
+  }
+
+  let bootCount = 0;
+  function boot() {
+    bootCount += 1;
+    if (bootCount < 2) return;   // plan と ocrLimits の両方を読み終えてから start()
+    start();
   }
 
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) {
     chrome.storage.sync.get({ plan: 'go' }, function (got) {
       plan = got.plan === 'goPlus' ? 'goPlus' : 'go';
-      start();
+      boot();
     });
+    if (chrome.storage.local) {
+      chrome.storage.local.get({ ocrLimits: null }, function (got) {
+        acceptHarvest(got && got.ocrLimits);
+        boot();
+      });
+    } else {
+      bootCount += 1; // local が無い環境では sync のみで起動
+      boot();
+    }
     chrome.storage.onChanged.addListener(function (changes, area) {
-      if (area !== 'sync' || !changes.plan) return;
-      plan = changes.plan.newValue === 'goPlus' ? 'goPlus' : 'go';
-      clearInjected();
-      inject();
+      if (area === 'sync' && changes.plan) {
+        plan = changes.plan.newValue === 'goPlus' ? 'goPlus' : 'go';
+        clearInjected();
+        inject();
+      } else if (area === 'local' && changes.ocrLimits) {
+        acceptHarvest(changes.ocrLimits.newValue);
+        clearInjected();
+        inject();
+      }
     });
   } else {
     start();
